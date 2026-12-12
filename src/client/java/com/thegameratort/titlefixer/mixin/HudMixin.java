@@ -7,11 +7,9 @@ import com.thegameratort.titlefixer.config.TitleFixerConfig;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.util.profiling.Profiler;
 import org.jetbrains.annotations.UnknownNullability;
@@ -44,8 +42,8 @@ public abstract class HudMixin {
     @Unique public final TitleRenderInfo titleRI = new TitleRenderInfo();
     @Unique public final TitleRenderInfo subtitleRI = new TitleRenderInfo();
 
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"))
-    private void preRenderHud(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"))
+    private void preRenderHud(GuiGraphicsExtractor context, CallbackInfo ci) {
         scoreboardWidth = -1; // reset variable
         hideScoreboard = false; // reset variable
         titlec = title; // keep a reference for the title
@@ -55,8 +53,8 @@ public abstract class HudMixin {
         collectRenderInfo(context);
     }
 
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V", at = @At("TAIL"))
-    private void postRenderHud(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
+    private void postRenderHud(GuiGraphicsExtractor context, CallbackInfo ci) {
         title = titlec; // restore the title
     }
 
@@ -128,15 +126,15 @@ public abstract class HudMixin {
         ri.scale = renderScale;
     }
 
-    @Inject(method = "extractTitle(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"))
-    private void renderTitleAndSubtitle_hook(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
+    @Inject(method = "extractTitle(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"))
+    private void renderTitleAndSubtitle_hook(GuiGraphicsExtractor context, CallbackInfo ci) {
         if (renderTitle) {
             ProfilerFiller profiler = Profiler.get();
             Font textRenderer = getFont();
 
             profiler.push("titleAndSubtitle");
 
-            float ticksLeft = (float) titleTime - tickCounter.getGameTimeDeltaPartialTick(false);
+            float ticksLeft = (float) titleTime - context.deltaTracker().getGameTimeDeltaPartialTick(false);
             int alpha = 255;
             if (titleTime > titleFadeOutTime + titleStayTime) {
                 float r = (float)(titleFadeInTime + titleStayTime + titleFadeOutTime) - ticksLeft;
@@ -147,7 +145,7 @@ public abstract class HudMixin {
                 alpha = (int)(ticksLeft * 255.0F / titleFadeOutTime);
             }
 
-            alpha = Mth.clamp(alpha, 0, 255);
+            alpha = Math.clamp(alpha, 0, 255);
             if (alpha > 8) {
                 Matrix3x2fStack matrices = context.pose();
                 matrices.pushMatrix();
